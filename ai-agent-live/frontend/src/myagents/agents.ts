@@ -84,9 +84,9 @@ export const AGENTS: Record<AgentId, AgentMeta> = {
     title: 'Новости',
     emoji: '📰',
     color: '#ffb347',
-    trigger: 'каждый день в 08:00 (Москва)',
-    schedule: '⏰ каждый день в 08:00 (Москва)',
-    description: 'Дайджест: банки и IT, до 5 главных новостей',
+    trigger: 'по воскресеньям в 08:00 (Москва)',
+    schedule: '⏰ воскресенье, 08:00 (Москва)',
+    description: 'Главное за неделю: банки и IT, топ-7 новостей',
   },
   watchdog: {
     id: 'watchdog',
