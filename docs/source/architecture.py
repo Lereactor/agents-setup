@@ -230,7 +230,7 @@ node(cfx + 10, cfy + 10, cfw - 20, 46, "KV-хранилище",
 
 # --- Anthropic ---
 ax, ay, aw, ah = 420, 132, 220, TOP - 132
-zone(ax, ay, aw, ah, ANT, "VPS · Agents Runner (Kimi)", "193.233.84.69 · systemd")
+zone(ax, ay, aw, ah, ANT, "VPS · Agents Runner (Kimi)", "<VPS_HOST> · systemd")
 badge(ax + 10, ay + ah - 37, "claude")
 text(ax + 74, ay + ah - 34, "каждый запуск = диалог с Kimi K3 (API, $)", "R", 7, MUTED)
 text(ax + 10, ay + ah - 52, "ПО СООБЩЕНИЮ (вызов /run от слушателя)", "B", 7, MUTED)

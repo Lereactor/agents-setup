@@ -520,7 +520,7 @@ seller-side MCP для управления ценами (не для покуп
      Жильё при этом показывает Суточно и Туту как обычно. (Живые промпты обновлены
      через RemoteTrigger; локальные копии — `routine-prompts/3-shopping.txt`, `6-booking.txt`.)
 
-Пробный self-hosted `ru-marketplace-mcp` на VPS 193.233.84.69 откатан;
+Пробный self-hosted `ru-marketplace-mcp` на VPS <VPS_HOST> откатан;
 на VPS оставлено только усиление защиты (ufw, fail2ban, SSH только по ключу,
 откат — `/root/security-rollback.sh`).
 
@@ -653,8 +653,8 @@ seller-side MCP для управления ценами (не для покуп
 > недоступен, поэтому выбран Nominatim. Возврат к 2ГИС — платный ключ и
 > переустановка `2gis/2gis-mcp` по инструкции ниже + старые промпты из git.
 
-**VPS** 193.233.84.69 (Ubuntu 24.04, 1 CPU / 1 ГБ / ~0,5 ГБ свободно). SSH:
-`ssh -i ~/.ssh/vtb_monitor_ed25519 -o UserKnownHostsFile=<путь к known_hosts> root@193.233.84.69`
+**VPS** <VPS_HOST> (Ubuntu 24.04, 1 CPU / 1 ГБ / ~0,5 ГБ свободно). Адрес, hostname и доступ — в локальном `vps.local.md` (занесён в `.gitignore`; шаблон — `vps.local.example.md`). SSH:
+`ssh -i <SSH_KEY> -o UserKnownHostsFile=<путь к known_hosts> root@<VPS_HOST>`
 (в Git Bash ssh ищет known_hosts не там — путь указывать явно; ufw LIMIT на 22 — частые
 подключения подряд временно режутся).
 
@@ -672,14 +672,14 @@ seller-side MCP для управления ценами (не для покуп
    - `gw` — `supergateway@4.1.0`: stdio → Streamable HTTP, `--stateful --sessionTimeout 300000`.
 2. systemd: `mcp-2gis` (порт 8101), `mcp-avia` (8102), `MemoryMax=300M`, `ProtectSystem=strict`.
    `systemctl status mcp-2gis mcp-avia`, логи — `journalctl -u mcp-2gis`.
-3. Caddy: `193-233-84-69.sslip.io` (Let's Encrypt сам), пути `/<MCP_PATH_SECRET>/2gis/*` и
+3. Caddy: `<VPS_HOSTNAME>` (Let's Encrypt сам), пути `/<MCP_PATH_SECRET>/2gis/*` и
    `/<MCP_PATH_SECRET>/avia/*` → порты; всё прочее — 404. Секрет пути — `MCP_PATH_SECRET` в
    `cf_api.txt` (это и есть защита коннекторов — адреса никому не показывать). ufw: 80, 443.
 4. Ключи: 2ГИС — platform.2gis.ru, **демо-ключ на 30 дней (выдан 14.10, до 13.11)**;
    Travelpayouts — регистрация с «проектом» (бот/сайт), токен в «Разработчикам API».
    В `cf_api.txt`: `DGIS_API_KEY`, `TRAVELPAYOUTS_TOKEN`.
 5. Коннекторы claude.ai: `2GIS` (uuid c7f48425-…) и `Aviasales` (uuid 86821644-…) — URL
-   `https://193-233-84-69.sslip.io/<секрет>/{2gis|avia}/mcp`, без авторизации.
+   `https://<VPS_HOSTNAME>/<секрет>/{2gis|avia}/mcp`, без авторизации.
 6. Агенты:
    - **Nearby** (`trig_01UJUCCTwvNCtuB4x5BT9aTH`, промпт `routine-prompts/7-nearby.txt`,
      ключ 2ГИС в промпте вместо `__DGIS_API_KEY__`): 2GIS — search_poi, geocode,
@@ -945,7 +945,7 @@ Google Sheets (и дашборд, и сайт на нём), VPS с MCP 2ГИС/A
 **Что изменилось:**
 - Вместо 7 Routines — один **раннер** (`runner/index.js`, Node 22 без
   зависимостей) на VPS: `127.0.0.1:8200`, systemd `agents-runner`, наружу
-  через Caddy `https://193-233-84-69.sslip.io/<AGENTS_PATH_SECRET>/agents/*`
+  через Caddy `https://<VPS_HOSTNAME>/<AGENTS_PATH_SECRET>/agents/*`
   (секрет — в `cf_api.txt`).
 - Слушатель вместо `fire` в Anthropic шлёт `POST {agent, ...}` на
   `RUNNER_URL` с `Authorization: Bearer RUNNER_TOKEN` (секреты воркера
@@ -1125,6 +1125,10 @@ node scripts/build-site.mjs --deploy
 Новости запускаются по cron `0 12 * * 0` на VPS: воскресенье 12:00 Новосибирск = 05:00 UTC = 08:00 МСК. Сценарий `runner/prompts/news-digest.md` и копия на VPS `/opt/agents/prompts/news-digest.md`: топ-7 за последние 7 дней, банки и глобальное IT. `runner/prompts/watchdog.md` считает пропуск будней нормой и не требует ежедневного запуска. Проверка в production: ручной запуск `20261130T152738Z-8902` завершился `success`, найдено 17 новостей, в Telegram доставлены 7 (банки 3, IT 4) за 23.11–30.11.2026. Карточка сайта обновлена и опубликована.
 
 30.11 Moonshot приостановил аккаунт из-за нулевого баланса: `429 insufficient balance` у watchdog и `reminders`; новое напоминание не сохранилось, поэтому cron не мог его доставить. После пополнения проверен полный запуск новостей. Дополнительно создано тестовое напоминание на 2 минуты: Kimi записал его, cron доставил вовремя с первой попытки (`sent`, `attempts=1`). Частота новостей снижена с ежедневной до еженедельной, чтобы уменьшить регулярный расход токенов.
+
+### 11.8 Приватность VPS (2026-12-01)
+
+Реальный IP, hostname, SSH-ключ и доступ к серверу находятся только в локальном `vps.local.md`, который занесён в `.gitignore` и не коммитится. Безопасный шаблон для нового компьютера — `vps.local.example.md`. В публичных инструкциях и PDF используются `<VPS_HOST>` и `<VPS_HOSTNAME>`; production-конфиги на VPS и Cloudflare не изменялись. Проверка всей истории Git не нашла токены или ключи, поэтому ротация секретов не требуется. Старые коммиты с IP не переписывались: это отдельная операция с принудительной публикацией истории.
 
 ### 11.6 Context7 и DeepWiki для разработки
 

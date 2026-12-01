@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Откат усиления защиты VPS (193.233.84.69), сделанного 2026-10-07:
+# Откат усиления защиты VPS (<VPS_HOST>), сделанного 2026-10-07:
 #   sudo bash /root/security-rollback.sh
 # Снимает: fail2ban, вход SSH только по ключу (drop-in), firewall ufw.
 # Возвращает состояние из снимка /root/pre-marketplace-snapshot (ufw был

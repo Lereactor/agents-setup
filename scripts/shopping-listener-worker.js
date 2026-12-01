@@ -15,7 +15,7 @@
 //
 // Секреты — Settings → Variables and Secrets (тип Secret, не Text):
 //   RUNNER_URL                     — URL раннера агентов (POST /run), например
-//                                    https://193-233-84-69.sslip.io/<секрет>/agents/run
+//                                    https://<VPS_HOSTNAME>/<секрет>/agents/run
 //   RUNNER_TOKEN                   — общий Bearer-ключ раннер↔воркер (запуски + /admin/runner-tg)
 //   TELEGRAM_BOT_TOKEN             — токен @LAgentsControl_bot (для голосовых:
 //                                    скачать файл + отправить ack/ошибку в чат)

@@ -19,3 +19,5 @@ build/
 .claude/mcp-watch-state.json
 routine-prompts/
 cf_api.txt
+/vps.local.md
+/vps.local.env
