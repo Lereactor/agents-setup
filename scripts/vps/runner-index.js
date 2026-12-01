@@ -124,7 +124,8 @@ const mcpSessions = new Map();
 async function mcpRequest(server, method, params, sessionId) {
   const headers = {
     'Content-Type': 'application/json',
-    Accept: 'application/json, text/event-stream'
+    Accept: 'application/json, text/event-stream',
+    'MCP-Protocol-Version': '2025-03-26'
   };
   if (sessionId) headers['Mcp-Session-Id'] = sessionId;
   const resp = await fetchWithTimeout(MCP_SERVERS[server], {

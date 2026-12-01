@@ -968,7 +968,7 @@ box(M, BOT, W - 2 * M, 32, tint(FREE, 0.08), tint(FREE, 0.5), 6)
 text(M + 12, BOT + 19, "ПРИВАТНОСТЬ И ДЕНЬГИ", "B", 8, FREE)
 text(M + 137, BOT + 19, "секреты остаются в Cloudflare / VPS · документы не логируются · автоматических покупок и оплат нет",
      "R", 7.3, INK)
-text(M + 12, BOT + 7, "Production: 9 агентов + uptime · Kimi K3 · OpenStreetMap · GitHub Actions · сайт на GitHub Pages",
+text(M + 12, BOT + 7, "Production 02.12: все 9 агентов проверены · Kimi K3 · OpenStreetMap · GitHub Actions · сайт на GitHub Pages",
      "R", 6.8, MUTED)
 legend(BOT - 18)
 c.showPage()
