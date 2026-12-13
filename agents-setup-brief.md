@@ -1,6 +1,6 @@
 # Персональные ассистенты: текущая архитектура
 
-Актуально на 2 декабря 2026 года. Здесь описана только работающая production-система; исторические проекты на Claude Code Routines сохранены в `docs/plans/` и в старых разделах `docs/SETUP-GUIDE.md`.
+Актуально на 13 декабря 2026 года. Здесь описана только работающая production-система; исторические проекты на Claude Code Routines сохранены в `docs/plans/` и в старых разделах `docs/SETUP-GUIDE.md`.
 
 ## Что умеет система
 
@@ -35,11 +35,12 @@
 ```text
 Telegram ↔ Cloudflare Worker ↔ Agents Runner на VPS ↔ внешние API/MCP
                   │                    │
-                  ├── Workers AI       ├── Moonshot/Kimi через /llm proxy
+                  ├── Workers AI       ├── Moonshot/Kimi напрямую
                   ├── Telegram files   ├── cron: новости и надзиратель
                   └── KV               ├── cron: напоминания и uptime
                                        └── Google Sheets: технический журнал
 
+При сетевом сбое Worker: VPS → приватный GitHub Actions proxy → Telegram
 GitHub → Actions → Cloudflare Worker
 GitHub Pages → сайт «Мои агенты» → Sheets + публичный /status.json
 ```

@@ -922,8 +922,8 @@ arrow(M + 110, 458, M + 137, 458, AGENT["documents"])
 arrow(M + 245, 458, M + 272, 458, AGENT["documents"])
 para(M + 14, 417, "Триггер — слово «почитай» в подписи или reply. Без него файл пропускается с подсказкой. Можно задать свой вопрос.",
      col_w - 28, size=7.6, color=INK, lead=10)
-para(M + 14, 378, "Текст извлекается локально на VPS; для ответа он передаётся только в Kimi через защищённый worker-прокси. "
-     "В Google Sheets попадают лишь started / progress / success и технические detail — не содержимое файла и не ответ.",
+para(M + 14, 378, "Текст извлекается локально на VPS; для ответа он передаётся только в Kimi напрямую. Если Worker недоступен, "
+     "файл и ответ идут через приватный GitHub proxy. В Sheets — только технический статус, без содержимого и ответа.",
      col_w - 28, size=7.4, color=MUTED, lead=9.6)
 text(M + 14, 318, "Проверено: настоящий Telegram file_id → ответ → приватный журнал", "B", 7.2, AGENT["documents"])
 
@@ -968,7 +968,7 @@ box(M, BOT, W - 2 * M, 32, tint(FREE, 0.08), tint(FREE, 0.5), 6)
 text(M + 12, BOT + 19, "ПРИВАТНОСТЬ И ДЕНЬГИ", "B", 8, FREE)
 text(M + 137, BOT + 19, "секреты остаются в Cloudflare / VPS · документы не логируются · автоматических покупок и оплат нет",
      "R", 7.3, INK)
-text(M + 12, BOT + 7, "Production 02.12: все 9 агентов проверены · Kimi K3 · OpenStreetMap · GitHub Actions · сайт на GitHub Pages",
+text(M + 12, BOT + 7, "Production 13.12: Kimi K3 напрямую · приватный GitHub proxy для Telegram · OpenStreetMap · сайт на GitHub Pages",
      "R", 6.8, MUTED)
 legend(BOT - 18)
 c.showPage()

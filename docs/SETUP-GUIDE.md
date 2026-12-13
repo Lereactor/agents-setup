@@ -1138,6 +1138,12 @@ Runner: MCP ВкусВилла начал требовать `MCP-Protocol-Versi
 
 Проверка всех 9 агентов в production: `news-digest` — воскресный топ-7 доставлен; `watchdog` — свежие фоновые проверки `success`; `shopping` — 5 вариантов рамок; `grocery` — молоко и рабочая корзина; `travel` — 3 поезда Москва→СПб со ссылками; `booking` — 20+ вариантов жилья с трёх площадок; `nearby` — 5 мест рядом; `documents` — настоящий TXT через Telegram `file_id` обработан с `success`; `reminders` — тестовое напоминание доставлено ровно через 2 минуты. Одно предупреждение booking об обрезанном JSON обработано самим агентом, итог `success`. Worker, Runner, таймеры и обе панели доступны.
 
+### 11.10 Обход сетевых блокировок и приватный Telegram proxy (2026-12-13)
+
+Проверка показала: VPS теряет соединение с Cloudflare Worker (`fetch failed` / `ConnectTimeoutError`). Баланс Moonshot в порядке. `MOONSHOT_BASE_URL` переведён на прямой `https://api.moonshot.ai/v1`, который с VPS отвечает быстро. Для сообщений и файлов добавлен приватный GitHub Actions proxy `Lereactor/agents-telegram-proxy` (репозиторий приватный, содержимое сообщений и документов в публичный код не попадает). `scripts/vps/github-proxy.js` вызывается только при сетевом сбое Worker: отправляет сообщения и скачивает Telegram-файлы через приватный artifact.
+
+ZIP-файл proxy изначально писался в `/tmp`, но `ProtectSystem=strict` в `agents-runner.service` разрешает запись только в `/opt/agents` и `/var/lib/agents`. Путь исправлен на `/var/lib/agents/telegram-<run-id>.zip`. После исправления документ с настоящим Telegram `file_id` успешно обработан: `started → progress → success`. Тестовое напоминание на 2 минуты создано Kimi и доставлено cron через тот же proxy (`sent`, `attempts=1`). Kimi отвечает напрямую; Telegram-сообщения идут через proxy только при сбое Worker, поэтому его сетевая недоступность больше не прерывает агентов. Проверка полного пути: Moonshot direct → GitHub Actions proxy → Telegram.
+
 ### 11.6 Context7 и DeepWiki для разработки
 
 Конфигурация — глобальная `C:/Users/Глеб/.kimi-code/mcp.json` и проектная `.kimi-code/mcp.json`. Оба HTTP-сервера бесплатны, без ключей и с явным allowlist только читающих инструментов:

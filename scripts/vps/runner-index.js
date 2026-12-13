@@ -100,21 +100,37 @@ async function readLogSheet(hours = 48) {
 
 // ---------- Telegram через слушатель (воркер Cloudflare) ----------
 
+const { githubTelegram } = require('./github-proxy');
+
 async function workerTelegram(kind, payload) {
-  const resp = await fetchWithTimeout(`${WORKER_URL}/admin/runner-tg`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: 'Bearer ' + RUNNER_TOKEN,
-      'User-Agent': 'curl/8'
-    },
-    body: JSON.stringify({ kind, ...payload })
-  }, 30000);
-  const text = await resp.text();
-  if (!resp.ok) throw new Error(`worker runner-tg HTTP ${resp.status}: ${text.slice(0, 200)}`);
-  const data = JSON.parse(text);
-  if (data.ok === false) throw new Error(`worker runner-tg: ${data.error || 'unknown error'}`);
-  return data;
+  try {
+    const resp = await fetchWithTimeout(`${WORKER_URL}/admin/runner-tg`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer ' + RUNNER_TOKEN,
+        'User-Agent': 'curl/8'
+      },
+      body: JSON.stringify({ kind, ...payload })
+    }, 30000);
+    const text = await resp.text();
+    if (!resp.ok) {
+      const error = new Error(`worker runner-tg HTTP ${resp.status}: ${text.slice(0, 200)}`);
+      if (resp.status < 500) error.noRetry = true;
+      throw error;
+    }
+    const data = JSON.parse(text);
+    if (data.ok === false) {
+      const error = new Error(`worker runner-tg: ${data.error || 'unknown error'}`);
+      error.noRetry = true;
+      throw error;
+    }
+    return data;
+  } catch (error) {
+    if (error.noRetry) throw error;
+    console.error(`worker ${kind} failed, trying private GitHub proxy: ${error.message}`);
+    return githubTelegram(kind, payload);
+  }
 }
 
 // ---------- MCP клиент (Streamable HTTP) ----------
