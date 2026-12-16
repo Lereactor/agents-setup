@@ -1,6 +1,6 @@
 # Персональные ассистенты: текущая архитектура
 
-Актуально на 13 декабря 2026 года. Здесь описана только работающая production-система; исторические проекты на Claude Code Routines сохранены в `docs/plans/` и в старых разделах `docs/SETUP-GUIDE.md`.
+Актуально на 16 декабря 2026 года. Здесь описана только работающая production-система; исторические проекты на Claude Code Routines сохранены в `docs/plans/` и в старых разделах `docs/SETUP-GUIDE.md`.
 
 ## Что умеет система
 
@@ -40,7 +40,8 @@ Telegram ↔ Cloudflare Worker ↔ Agents Runner на VPS ↔ внешние API
                   └── KV               ├── cron: напоминания и uptime
                                        └── Google Sheets: технический журнал
 
-При сетевом сбое Worker: VPS → приватный GitHub Actions proxy → Telegram
+При сетевом сбое Worker: VPS → приватный GitHub Actions proxy → Telegram / админка Worker
+Внешний health-check Worker: VPS → GitHub Actions → Worker (результат кэшируется на 30 минут)
 GitHub → Actions → Cloudflare Worker
 GitHub Pages → сайт «Мои агенты» → Sheets + публичный /status.json
 ```
@@ -55,7 +56,8 @@ GitHub Pages → сайт «Мои агенты» → Sheets + публичны�
 
 - `scripts/shopping-listener-worker.js` — Telegram webhook, маршрутизация, документы, Telegram- и LLM-proxy, `/status.json`.
 - `scripts/vps/runner-index.js` — канонический исходник `/opt/agents/index.js` на VPS; реестр всех 9 агентов.
-- `scripts/vps/prompts/` — сценарии агентов.
+- `runner/prompts/` — сценарии агентов.
+- `scripts/vps/github-proxy.js`, `telegram-proxy.workflow.yml` — приватный обход для Telegram, админки и внешних health-check.
 - `scripts/vps/document-text.js` — извлечение текста из документов.
 - `scripts/vps/reminders-store.js`, `reminders-deliver.js` — хранение и доставка напоминаний.
 - `scripts/vps/uptime.js` — дежурный; служебный `RUNNER_HEALTH_URL` задаётся только в серверном env.

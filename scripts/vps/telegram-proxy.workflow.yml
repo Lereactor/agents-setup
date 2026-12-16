@@ -1,0 +1,143 @@
+name: telegram-proxy
+run-name: telegram-proxy-${{ inputs.action }}-${{ inputs.request_id }}
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'sendMessage, getFile, admin or healthcheck'
+        required: true
+        default: 'sendMessage'
+      request_id:
+        required: false
+        default: ''
+      chat_id:
+        required: false
+        default: ''
+      text:
+        required: false
+        default: ''
+      reply_to_message_id:
+        required: false
+        default: ''
+      business_connection_id:
+        required: false
+        default: ''
+      file_id:
+        required: false
+        default: ''
+      admin_action:
+        required: false
+        default: ''
+      payload:
+        required: false
+        default: '{}'
+jobs:
+  proxy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send Telegram message
+        if: inputs.action == 'sendMessage'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT_ID: ${{ inputs.chat_id }}
+          TEXT: ${{ inputs.text }}
+          REPLY_TO_MESSAGE_ID: ${{ inputs.reply_to_message_id }}
+          BUSINESS_CONNECTION_ID: ${{ inputs.business_connection_id }}
+        run: |
+          python - <<'PY'
+          import os, requests
+          body = {'chat_id': os.environ['CHAT_ID'], 'text': os.environ['TEXT'], 'disable_web_page_preview': True}
+          if os.environ.get('REPLY_TO_MESSAGE_ID'):
+              body['reply_to_message_id'] = int(os.environ['REPLY_TO_MESSAGE_ID'])
+          if os.environ.get('BUSINESS_CONNECTION_ID'):
+              body['business_connection_id'] = os.environ['BUSINESS_CONNECTION_ID']
+          response = requests.post(f"https://api.telegram.org/bot{os.environ['TELEGRAM_BOT_TOKEN']}/sendMessage", json=body, timeout=30)
+          data = response.json()
+          if not response.ok or not data.get('ok'):
+              raise SystemExit(f"Telegram failed: {response.status_code} {data.get('description', '')}")
+          print('Telegram message delivered')
+          PY
+      - name: Download Telegram file
+        if: inputs.action == 'getFile'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          FILE_ID: ${{ inputs.file_id }}
+        run: |
+          python - <<'PY'
+          import os, requests
+          token = os.environ['TELEGRAM_BOT_TOKEN']
+          info = requests.get(f'https://api.telegram.org/bot{token}/getFile', params={'file_id': os.environ['FILE_ID']}, timeout=30).json()
+          if not info.get('ok'):
+              raise SystemExit(f"getFile failed: {info}")
+          path = info['result']['file_path']
+          response = requests.get(f'https://api.telegram.org/file/bot{token}/{path}', timeout=60)
+          response.raise_for_status()
+          if len(response.content) > 10 * 1024 * 1024:
+              raise SystemExit('file exceeds 10 MB')
+          with open('telegram-file', 'wb') as output:
+              output.write(response.content)
+          print('Downloaded bytes:', len(response.content))
+          PY
+      - name: Call Worker admin
+        if: inputs.action == 'admin'
+        env:
+          WORKER_URL: ${{ vars.WORKER_URL }}
+          WATCHDOG_ADMIN_TOKEN: ${{ secrets.WATCHDOG_ADMIN_TOKEN }}
+          ADMIN_ACTION: ${{ inputs.admin_action }}
+          PAYLOAD: ${{ inputs.payload }}
+        run: |
+          python - <<'PY'
+          import json, os, requests
+          action = os.environ['ADMIN_ACTION']
+          if action not in {'status', 'pause', 'retry'}:
+              raise SystemExit('Unsupported admin action')
+          response = requests.post(
+              f"{os.environ['WORKER_URL'].rstrip('/')}/admin/{action}",
+              headers={'Authorization': f"Bearer {os.environ['WATCHDOG_ADMIN_TOKEN']}", 'Content-Type': 'application/json'},
+              data=os.environ['PAYLOAD'].encode(),
+              timeout=30,
+          )
+          with open('admin-result.json', 'w') as output:
+              json.dump({'status': response.status_code, 'body': response.text}, output)
+          print('Worker admin HTTP', response.status_code)
+          PY
+      - name: Upload admin result
+        if: inputs.action == 'admin'
+        uses: actions/upload-artifact@v4
+        with:
+          name: admin-result
+          path: admin-result.json
+          retention-days: 1
+          if-no-files-found: error
+      - name: Check Worker externally
+        if: inputs.action == 'healthcheck'
+        env:
+          WORKER_URL: ${{ vars.WORKER_URL }}
+        run: |
+          python - <<'PY'
+          import json, os, requests
+          try:
+              response = requests.get(f"{os.environ['WORKER_URL'].rstrip('/')}/?debug=1", timeout=30)
+              status = response.status_code
+          except requests.RequestException:
+              status = 0
+          with open('health.json', 'w') as output:
+              json.dump({'status': status}, output)
+          print('Worker external HTTP', status)
+          PY
+      - name: Upload health result
+        if: inputs.action == 'healthcheck'
+        uses: actions/upload-artifact@v4
+        with:
+          name: worker-health
+          path: health.json
+          retention-days: 1
+          if-no-files-found: error
+      - name: Upload file artifact
+        if: inputs.action == 'getFile'
+        uses: actions/upload-artifact@v4
+        with:
+          name: telegram-file
+          path: telegram-file
+          retention-days: 1
+          if-no-files-found: error

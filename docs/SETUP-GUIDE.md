@@ -1144,6 +1144,16 @@ Runner: MCP ВкусВилла начал требовать `MCP-Protocol-Versi
 
 ZIP-файл proxy изначально писался в `/tmp`, но `ProtectSystem=strict` в `agents-runner.service` разрешает запись только в `/opt/agents` и `/var/lib/agents`. Путь исправлен на `/var/lib/agents/telegram-<run-id>.zip`. После исправления документ с настоящим Telegram `file_id` успешно обработан: `started → progress → success`. Тестовое напоминание на 2 минуты создано Kimi и доставлено cron через тот же proxy (`sent`, `attempts=1`). Kimi отвечает напрямую; Telegram-сообщения идут через proxy только при сбое Worker, поэтому его сетевая недоступность больше не прерывает агентов. Проверка полного пути: Moonshot direct → GitHub Actions proxy → Telegram.
 
+### 11.11 Админка слушателя и внешний uptime через GitHub (2026-12-16)
+
+Утренний отчёт надзирателя третий день писал «админка слушателя не отвечает». Диагностика показала, что Worker извне отвечает `HTTP 200`; недоступен был только сетевой путь VPS → Cloudflare. Поэтому отчёт был прав об ограничении админки, но не означал поломку самого слушателя. Одновременно uptime накопил 2520 локальных FAIL и постоянно пытался отправить алерт через тот же недоступный Worker.
+
+В приватный workflow `agents-telegram-proxy` добавлены действия `admin` (`status`, `pause`, `retry`) и `healthcheck`. Результаты возвращаются через приватные artifacts; `WATCHDOG_ADMIN_TOKEN` хранится в GitHub Actions secrets, `WORKER_URL` — в variables. Каждый dispatch имеет UUID в `run-name`, поэтому параллельные запуски не могут получить чужой artifact. Канонический workflow — `scripts/vps/telegram-proxy.workflow.yml`.
+
+`scripts/vps/runner-index.js` при сетевом сбое `/admin/{status|pause|retry}` повторяет только этот запрос через `githubAdmin`; HTTP-ошибки самого Worker не маскируются. `scripts/vps/uptime.js` после сетевого сбоя VPS проверяет Worker из GitHub и кэширует внешний результат на 30 минут, чтобы не запускать Actions каждые 5 минут. Закэшированный FAIL не считается новой подтверждающей проверкой. Алерты uptime также имеют Telegram fallback через GitHub. Проверено: два параллельных вызова `admin status` и `healthcheck` вернули `HTTP 200`; uptime сбросил 2520 FAIL до `3/3 OK`, публичный `/status.json` показывает `HTTP 200 · внешняя проверка GitHub`.
+
+Полный ручной запуск watchdog `20261216T061604Z-7361` завершился `done in 137s`: админка прочитана через GitHub fallback, пауз нет, отчёт доставлен в Telegram и завершился словами «Связь с админкой слушателя восстановилась». Временные Python-зависимости для настройки GitHub secrets удалены с VPS.
+
 ### 11.6 Context7 и DeepWiki для разработки
 
 Конфигурация — глобальная `C:/Users/Глеб/.kimi-code/mcp.json` и проектная `.kimi-code/mcp.json`. Оба HTTP-сервера бесплатны, без ключей и с явным allowlist только читающих инструментов:

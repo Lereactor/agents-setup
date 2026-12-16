@@ -594,11 +594,24 @@ async function execTool(name, args, ctx) {
     case 'http': {
       const timeout = Math.min(Number(args.timeout_sec || 60), 180) * 1000;
       const headers = { 'User-Agent': 'curl/8', ...(args.headers || {}) };
-      const resp = await fetchWithTimeout(args.url, {
-        method: args.method || 'GET',
-        headers,
-        body: args.body !== undefined ? args.body : undefined
-      }, timeout);
+      let resp;
+      try {
+        resp = await fetchWithTimeout(args.url, {
+          method: args.method || 'GET',
+          headers,
+          body: args.body !== undefined ? (typeof args.body === 'string' ? args.body : JSON.stringify(args.body)) : undefined
+        }, timeout);
+      } catch (error) {
+        const adminMatch = args.url.match(new RegExp(`^${WORKER_URL}/admin/(status|pause|retry)/?$`));
+        if (!adminMatch) throw error;
+        const { githubAdmin } = require('./github-proxy');
+        let body = args.body || {};
+        if (typeof body === 'string') {
+          try { body = JSON.parse(body); } catch (e) { throw error; }
+        }
+        console.error(`Worker admin ${adminMatch[1]} failed, trying private GitHub proxy: ${error.message}`);
+        return githubAdmin(adminMatch[1], body);
+      }
       const ct = resp.headers.get('content-type') || '';
       if (!ct.includes('text') && !ct.includes('json') && !ct.includes('xml') && !ct.includes('html')) {
         const buf = Buffer.from(await resp.arrayBuffer());

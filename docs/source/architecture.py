@@ -941,8 +941,8 @@ para(right_x + 14, 381, "Kimi только понимает команду и с
 text(right_x + 14, 318, "Проверено: создание Kimi, сохранение UTC и реальная доставка", "B", 7.2, AGENT["reminders"])
 
 zone(M, lower_y, col_w, lower_h, AGENT["uptime"], "UPTIME-ДЕЖУРНЫЙ · каждые 5 минут", "без LLM")
-para(M + 14, 239, "Проверяет публичный Worker, Runner и сайт. Два подряд сбоя одного сервиса → один алерт в Telegram. "
-     "После восстановления → отдельное сообщение OK.",
+para(M + 14, 239, "Проверяет Worker, Runner и сайт. Если VPS не достучался до Cloudflare, Worker проверяется из GitHub "
+     "(не чаще раза в 30 минут). Два подтверждённых сбоя → один алерт; после восстановления → сообщение OK.",
      col_w - 28, size=7.6, color=INK, lead=10)
 for i, (name, detail) in enumerate((("Worker", "HTTP"), ("Runner", "/health"), ("Сайт", "GitHub Pages"))):
     x = M + 14 + i * ((col_w - 28) / 3)
@@ -968,7 +968,7 @@ box(M, BOT, W - 2 * M, 32, tint(FREE, 0.08), tint(FREE, 0.5), 6)
 text(M + 12, BOT + 19, "ПРИВАТНОСТЬ И ДЕНЬГИ", "B", 8, FREE)
 text(M + 137, BOT + 19, "секреты остаются в Cloudflare / VPS · документы не логируются · автоматических покупок и оплат нет",
      "R", 7.3, INK)
-text(M + 12, BOT + 7, "Production 13.12: Kimi K3 напрямую · приватный GitHub proxy для Telegram · OpenStreetMap · сайт на GitHub Pages",
+text(M + 12, BOT + 7, "Production 16.12: Kimi K3 напрямую · GitHub proxy для Telegram и админки · внешний health-check Worker",
      "R", 6.8, MUTED)
 legend(BOT - 18)
 c.showPage()
