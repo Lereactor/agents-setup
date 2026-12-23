@@ -220,8 +220,8 @@ cfx, cfy, cfw, cfh = 205, 300, 190, TOP - 300
 zone(cfx, cfy, cfw, cfh, CF, "Cloudflare", "Worker + KV + Workers AI")
 wk_y = cfy + cfh - 112
 node(cfx + 10, wk_y, cfw - 20, 84, "Слушатель (Worker)",
-     "фильтр без AI: дубли, боты, «помощь», «включи…», слова-триггеры; без слов — один вопрос "
-     "Workers AI; делит на задачи; «Принял» за 1–2 с; /admin для надзирателя", INK)
+     "фильтр без AI: дубли, боты, «помощь», «включи…», слова-триггеры; без слов и для развёрнутых "
+     "фраз — Workers AI; делит на задачи; «Принял» за 1–2 с; /admin для надзирателя", INK)
 badge(cfx + cfw - 72, wk_y + 70, "free")
 node(cfx + 10, cfy + 64, cfw - 20, 44, "Workers AI", "Whisper: голос → текст; Llama: «кому это?»; voice-check 24.11", WAI)
 badge(cfx + cfw - 60, cfy + 94, "whisper")
@@ -587,7 +587,7 @@ sections = [
     ]),
     ("whisper", "Cloudflare Workers AI (не Kimi)", [
         "голосовое: Whisper, 1 вызов на сообщение",
-        "текст без слов агентов, похожий на просьбу: 1 короткий вопрос Llama «кому это?» (≤ 200 в сутки)",
+        "текст без слов агентов и развёрнутые фразы с несколькими намерениями: 1 вопрос Llama «кому это?» (≤ 200 в сутки)",
         "всё — в пределах бесплатной дневной квоты Cloudflare",
     ]),
     ("apify", "Apify (деньги)", [
@@ -968,7 +968,7 @@ box(M, BOT, W - 2 * M, 32, tint(FREE, 0.08), tint(FREE, 0.5), 6)
 text(M + 12, BOT + 19, "ПРИВАТНОСТЬ И ДЕНЬГИ", "B", 8, FREE)
 text(M + 137, BOT + 19, "секреты остаются в Cloudflare / VPS · документы не логируются · автоматических покупок и оплат нет",
      "R", 7.3, INK)
-text(M + 12, BOT + 7, "Production 16.12: Kimi K3 напрямую · GitHub proxy для Telegram и админки · внешний health-check Worker",
+text(M + 12, BOT + 7, "Production 23.12: Kimi K3 · GitHub proxy · внешний health-check · смысловой разбор сложных запросов",
      "R", 6.8, MUTED)
 legend(BOT - 18)
 c.showPage()
