@@ -366,7 +366,8 @@ function splitChunks(sentence) {
     return [{ sentence, targets: ['grocery'] }];
   }
   const distinct = new Set(chunks.flatMap((chunk) => chunk.targets));
-  return distinct.size > 1 ? chunks : [{ sentence, targets: sentenceTargets(sentence) }];
+  const hasUntargeted = chunks.some((chunk) => !chunk.targets.length);
+  return distinct.size > 1 || hasUntargeted ? chunks : [{ sentence, targets: sentenceTargets(sentence) }];
 }
 
 // → [{target, text, shown}]; пусто — никому; один элемент — текст целиком, как раньше.
@@ -435,14 +436,16 @@ const AI_ROUTER_PROMPT = `Ты — маршрутизатор личного Tel
 - nearby — места поблизости: кафе, рестораны, кофейни, бары, аптеки, банкоматы, заправки, музеи; где поесть рядом, как дойти;
 - reminders — напомнить о деле в указанное время, показать или отменить напоминания.
 Правила:
-- Задача — только явная просьба найти, подобрать, купить, заказать, забронировать или напомнить. Рассказ, мнение, жалоба, благодарность, вопрос о прошлом, шутка, болтовня — не задача: tasks пустой.
-- В одном сообщении может быть несколько задач для разных агентов — каждую отдельно, словами пользователя.
+- Задача — явная просьба найти, подобрать, купить, заказать, забронировать или напомнить. «Хочу поехать…» и «хочу борщ/ужин…» тоже задачи, если это запрос помощи, а не рассказ о прошлом.
+- Рассказ, мнение, жалоба, благодарность, вопрос о прошлом, шутка, болтовня — не задача: tasks пустой.
+- В одном сообщении может быть несколько задач для разных агентов — каждую отдельно, словами пользователя. Не передавай одному агенту чужие части сообщения.
 - Не уверен — tasks пустой. confidence — от 0 до 1.
 Примеры:
 «хочу на море в сентябре, где остановиться подешевле?» → {"tasks":[{"agent":"booking","text":"хочу на море в сентябре, где остановиться подешевле?","confidence":0.85}]}
 «подарок маме на день рождения, бюджет 5000» → {"tasks":[{"agent":"shopping","text":"подарок маме на день рождения, бюджет 5000","confidence":0.8}]}
 «что-нибудь на ужин на троих, чтобы привезли через час» → {"tasks":[{"agent":"grocery","text":"что-нибудь на ужин на троих, чтобы привезли через час","confidence":0.85}]}
 «как добраться до Твери в субботу и где там переночевать» → {"tasks":[{"agent":"travel","text":"как добраться до Твери в субботу","confidence":0.9},{"agent":"booking","text":"где там переночевать","confidence":0.85}]}
+«Я хочу поехать на Шри-Ланку на 2 недели сегодня на двоих, а прямо сейчас я хочу борщ и купить зонтик» → {"tasks":[{"agent":"travel","text":"Я хочу поехать на Шри-Ланку на 2 недели сегодня на двоих","confidence":0.95},{"agent":"grocery","text":"прямо сейчас я хочу борщ","confidence":0.9},{"agent":"shopping","text":"купить зонтик","confidence":0.95}]}
 «куда сходить выпить кофе у Патриарших» → {"tasks":[{"agent":"nearby","text":"куда сходить выпить кофе у Патриарших","confidence":0.85}]}
 «вчера ездил в Тверь, было классно» → {"tasks":[]}
 «отель был ужасный» → {"tasks":[]}
@@ -511,16 +514,25 @@ async function aiRoute(env, text) {
 const AI_ROUTER_ACK = '🧠 Слов агента не нашёл — понял по смыслу.\n';
 const AI_ROUTER_MIXED_ACK = '🧠 Часть задач понял по смыслу.\n';
 
-// Полный разбор: сначала слова; ничего не нашли — модель; нашли, но остались части без агента,
-// похожие на просьбу, — модель смотрит всё сообщение, и её агенты добавляются к найденным по
-// словам (найденные по словам не трогаем). → {plan, router: null|'ai'|'mixed', ack, reason}
+// Полный разбор: сначала слова; ничего не нашли — модель. Если нашли, но сообщение
+// развёрнутое, содержит несколько частей или нераспознанный фрагмент, модель проверяет
+// всё сообщение и добавляет пропущенных агентов. → {plan, router, ack, reason}
+function needsSemanticReview(text) {
+  return (
+    untargetedParts(text).length > 0 ||
+    splitSentences(text).length > 1 ||
+    /[,;]|\s+(?:а|и)\s+/i.test(text) ||
+    wordsOf(text).length >= 14
+  );
+}
+
 async function routeText(env, text) {
   const plan = planDispatch(text);
   if (!plan.length) {
     const ai = await aiRoute(env, text);
     return { plan: ai.plan, router: ai.plan.length ? 'ai' : null, ack: AI_ROUTER_ACK, reason: ai.reason };
   }
-  if (!env.AI || !untargetedParts(text).length) return { plan, router: null, ack: '' };
+  if (!env.AI || !needsSemanticReview(text)) return { plan, router: null, ack: '' };
   const ai = await aiRoute(env, text);
   const tasks = ai.tasks || [];
   const extra = tasks.filter((task) => !plan.some((item) => item.target === task.agent));

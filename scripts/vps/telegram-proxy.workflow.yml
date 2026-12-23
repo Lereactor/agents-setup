@@ -89,7 +89,7 @@ jobs:
           python - <<'PY'
           import json, os, requests
           action = os.environ['ADMIN_ACTION']
-          if action not in {'status', 'pause', 'retry'}:
+          if action not in {'status', 'pause', 'retry', 'route'}:
               raise SystemExit('Unsupported admin action')
           response = requests.post(
               f"{os.environ['WORKER_URL'].rstrip('/')}/admin/{action}",

@@ -103,7 +103,7 @@ async function githubTelegram(kind, payload) {
 }
 
 async function githubAdmin(adminAction, body = {}) {
-  if (!['status', 'pause', 'retry'].includes(adminAction)) throw new Error(`Unsupported admin action: ${adminAction}`);
+  if (!['status', 'pause', 'retry', 'route'].includes(adminAction)) throw new Error(`Unsupported admin action: ${adminAction}`);
   const run = await dispatchProxy('admin', { adminAction, body });
   const result = JSON.parse((await downloadArtifact(run, 'admin-result', 'admin-result.json')).toString('utf8'));
   return { status: result.status, body: result.body };
